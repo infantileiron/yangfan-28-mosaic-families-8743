@@ -35,5 +35,13 @@ def review_view(review):
     }
 
 
+def tracing_view(tracing):
+    return {
+        "id": tracing.id, "run_id": tracing.run_id, "signature": tracing.note,
+        "samples": tracing.samples, "rows": tracing.rows, "tracer": tracing.tracer,
+        "created_at": utc(tracing.created_at),
+    }
+
+
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}

@@ -17,3 +17,4 @@ class Stage(str, Enum):
 class Decision(str, Enum):
     APPROVE = "approve"
     HOLD = "hold"
+    TRACE = "trace"

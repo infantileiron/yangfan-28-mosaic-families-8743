@@ -20,6 +20,10 @@ def list_reviews():
 
 
 def sign(run_id, body, reviewer):
+    if body.decision == Decision.TRACE:
+        from src.services import tracings
+
+        return tracings.issue(run_id, body, reviewer, require_handoff=False)
     with Session.begin() as db:
         run = runs.require(db, run_id)
         if run.status != Stage.SUCCEEDED.value:

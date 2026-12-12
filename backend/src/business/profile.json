@@ -45,6 +45,18 @@
     {"key":"decision","label":"试铺动作"}
   ],
   "chart": {"key":"same_family_share","label":"族内相似边权占比"},
+  "tracing": {
+    "label": "花纹描图底稿",
+    "signature": "描图",
+    "columns": [
+      {"key":"sample_id","label":"拼样编号"},
+      {"key":"跨族占比","label":"跨族占比"},
+      {"key":"量程下限","label":"量程下限"},
+      {"key":"量程上限","label":"量程上限"},
+      {"key":"落点","label":"落点"}
+    ],
+    "desc": "从已签发的交接单再勾两块标样，签注「描图」后下载一张共用同一量程的高精度跨族占比底稿。"
+  },
   "verification": {
     "path":"/api/domain/mosaic-fixtures/{run_id}",
     "assertions":[

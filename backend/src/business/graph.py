@@ -8,7 +8,13 @@ from .swatches import NEIGHBORS
 BANDWIDTH_RATIO = 0.7
 
 
-def build_affinity(features):
+def layout(features):
+    """Return the distance matrix, symmetric k-NN edge mask and kernel bandwidth.
+
+    The edge mask is kept separately because float64 underflows the weights of
+    very distant neighbours to zero; the mask still marks those edges as part of
+    the graph, which matters when a cross-family edge has to be measured.
+    """
     distances = euclidean_distances(features)
     np.fill_diagonal(distances, np.inf)
     closest = np.argsort(distances, axis=1, kind="stable")[:, :NEIGHBORS]
@@ -20,6 +26,11 @@ def build_affinity(features):
     if not len(positive):
         raise ValueError("近邻图无可用的正距离。请补录响应不同的拼样。")
     bandwidth = BANDWIDTH_RATIO * float(np.median(positive))
+    return distances, edges, bandwidth
+
+
+def build_affinity(features):
+    distances, edges, bandwidth = layout(features)
     weights = np.zeros_like(distances)
     weights[edges] = np.exp(-0.5 * (distances[edges] / bandwidth) ** 2)
     graph = csr_matrix(weights)

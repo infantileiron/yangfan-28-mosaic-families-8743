@@ -20,6 +20,7 @@
 | 夹具分族单 | `POST /api/runs` 提交异步计算，`GET /api/runs/{id}` 读取状态、结果和指标 |
 | 拼样近邻关系 | `GET /api/domain/mosaic-fixtures/{run_id}` 提供下游结构化数据，`GET /api/runs/{id}/csv` 导出明细 |
 | 夹具交接 | `POST /api/runs/{id}/review` 复核签发，`GET /api/runs/{id}/handoff.csv` 导出已签发项目 |
+| 花纹描图底稿 | 签发后 `POST /api/runs/{id}/tracing` 勾选一至两块标样并签注（默认「描图」），`GET /api/runs/{id}/handoff.csv` 或 `GET /api/runs/{id}/tracing.csv` 下载底稿 |
 | 审计 | `GET /api/audit` 读取导入、计算、签发、退回记录 |
 
 ## 模型与输入
@@ -27,6 +28,10 @@
 **高斯加权近邻图谱聚类与夹具代表样排序**
 
 对每块样片构造旋转减镜像响应、纵边减横边连续性和四分之一覆盖率。按样片编号稳定排序，构造 5 近邻对称图，带宽取图边正距离中位数的 0.7 倍。边权重为 exp(-d²/(2σ²))。在连通图上用归一化图拉普拉斯的谱嵌入和 QR 标签提取分族，再与同一特征的 K-means 质心分组比较归一化割。同族边权和及其占比的乘积用于挑选代表样；族内边权占比不足 0.96 的样片返台对照。
+
+**花纹描图底稿的跨族占比**
+
+族内边权占比在干净的两族试板上会全部记成 1：跨族边的 exp 权重在 float64 下会下溢成 0，族内占比于是恰好等于 1。描图底稿改用十进制高精度算术重算同一张 5 近邻对称图上的边权，把每块标样落在另一族的边权之和除以它的全部关联边权，得到“跨族占比”；图布局、带宽与聚类完全沿用分族结果，不重新分族。底稿给每块标样一行，含 `跨族占比`、`量程下限`、`量程上限`、`落点`。两块共用一个量程，上限至多下限的一万倍：量程下限取所选标样中最小的正占比，原纹因此总能落在纸内；比值超过一万倍的接花处记为 `高于上限`，占比小于下限时记为 `低于下限`，含上下限本身都算 `纸内`。占比以整份联系为 1，纸外也照写实数，相对复算偏差不超过百分之一。签注一经落单即冻结，重试或并发提交不会新增签发记录，再次下载量程和落点照旧。
 
 | CSV 字段 | 含义 | 格式 |
 |---|---|---|
@@ -87,7 +92,8 @@ curl -fsS http://127.0.0.1:19507/api/auth/login \
 - 本地开发可安装 `backend/requirements.txt`，进入 `backend/` 后为 API 与 worker 设置相同的数据库和 Redis 连接，再分别运行 `uvicorn src.main:app` 和 `python -m src.worker`。
 - `backend/src/business` 存放数据生成、核心算法和业务交接，`models/routes/services` 管理存储、认证、任务和复核，`scripts/seed_demo.py` 与 `migrations` 负责初始化。
 - `BACKEND_PORT`、`DB_PORT` 控制本机端口，`SEED_DEMO` 控制启动演示数据，`DB_PASSWORD` 和 `JWT_SECRET` 配置连接与签名。部署时使用独立签名密钥及数据库密码，并关闭演示数据。
-- `Role`、`Stage`、`Decision` 位于 `src/constants/workflow.py`，用于 JWT、运行响应和复核接口。
+- `Role`、`Stage`、`Decision` 位于 `src/constants/workflow.py`，用于 JWT、运行响应和复核接口；描图签发另记 `Decision.TRACE`。
+- 描图底稿的测量在 `src/business/tracing.py`，签发与一次性约束在 `src/services/tracings.py`。
 - 停止本项目用 `docker compose down`，保留数据库与计算产物命名卷。
 
 本项目采用 MIT 许可，详见 LICENSE。

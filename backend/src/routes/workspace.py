@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends
 
 from src.business.profile import PROFILE
+from src.business.tracing import TRACING_KEYS
 from src.controllers import workspace
 from src.routes.dependencies import analyst, current_account, reviewer
-from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.schemas.requests import Import, ReviewRequest, RunRequest, TracingRequest
+from src.services import audit, datasets, exports, reviews, runs, tracings
 
 router = APIRouter(dependencies=[Depends(current_account)])
 
@@ -46,6 +47,26 @@ router.add_api_route("/runs/{run_id}/handoff.csv", exports.signed_download, meth
 @router.post("/runs/{run_id}/review", status_code=201)
 def review_run(run_id: str, body: ReviewRequest, account=Depends(reviewer)):
     return reviews.sign(run_id, body, account.email)
+
+
+@router.post("/runs/{run_id}/tracing")
+def sign_tracing(run_id: str, body: TracingRequest, account=Depends(reviewer)):
+    return tracings.issue(run_id, body, account.email)
+
+
+@router.get("/runs/{run_id}/tracing")
+def read_tracing(run_id: str):
+    return tracings.sheet(run_id)
+
+
+@router.get("/runs/{run_id}/tracing.csv")
+def download_tracing(run_id: str):
+    return exports.tracing_download(run_id)
+
+
+@router.get("/tracing/columns")
+def tracing_columns():
+    return TRACING_KEYS
 
 
 router.add_api_route("/reviews", reviews.list_reviews, methods=["GET"])
